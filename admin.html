@@ -1,0 +1,44 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<meta name="robots" content="noindex">
+<title>BrownLab admin</title>
+<style>
+body{font:16px/1.5 system-ui,sans-serif;margin:0;padding:20px;background:#0A1128;color:#EAF2FF}
+main{max-width:720px;margin:auto}
+input,button{font:inherit;padding:12px;border-radius:8px;border:1px solid #22305F;margin:4px 0}
+input{width:100%;background:#111B3B;color:#EAF2FF}
+button{background:#B6FF3B;color:#0A1128;font-weight:700;border:0;cursor:pointer;margin-right:8px}
+.card{background:#111B3B;border:1px solid #22305F;border-radius:10px;padding:14px;margin:12px 0}
+.code{font:700 28px monospace;color:#B6FF3B;letter-spacing:2px}
+pre{white-space:pre-wrap;word-break:break-word;margin:6px 0;font:inherit}
+</style>
+</head>
+<body>
+<main>
+<h1>BrownLab admin</h1>
+<label>Admin password<input id="k" type="password" autocomplete="current-password"></label>
+<button id="nc">New registration code</button><button id="ls">Show registrations</button>
+<div id="out"></div>
+</main>
+<script>
+const $=id=>document.getElementById(id),out=$('out');
+const call=a=>fetch('/api/app',{method:'POST',headers:{'Content-Type':'application/json','x-admin-key':$('k').value},body:JSON.stringify({a})}).then(r=>r.json()).catch(()=>({error:'Network problem.'}));
+function card(){const d=document.createElement('div');d.className='card';out.append(d);return d}
+$('nc').onclick=async()=>{const r=await call('newcode');out.textContent='';const c=card();
+if(r.error){c.textContent=r.error;return}
+const p=document.createElement('div');p.className='code';p.textContent=r.code;c.append(p);
+const msg='Thank you, we have received your GH₵50 registration fee. Your personal registration code is '+r.code+'. Open '+location.origin+'/register.html, enter the code and fill in the form. The code works only once, so please do not share it.';
+const t=document.createElement('pre');t.textContent=msg;c.append(t);
+const b=document.createElement('button');b.textContent='Copy message';b.onclick=()=>navigator.clipboard.writeText(msg);c.append(b);
+const w=document.createElement('a');w.href='https://wa.me/?text='+encodeURIComponent(msg);w.target='_blank';w.rel='noopener';w.textContent='Open in WhatsApp';w.style.color='#00E5FF';c.append(w)};
+$('ls').onclick=async()=>{const r=await call('list');out.textContent='';
+if(r.error){card().textContent=r.error;return}
+if(!r.items.length){card().textContent='No registrations yet.';return}
+r.items.forEach(i=>{const c=card();const h=document.createElement('div');h.className='code';h.style.fontSize='18px';h.textContent=i.code+' · '+i.at;c.append(h);
+const pre=document.createElement('pre');pre.textContent=Object.entries(i.data).map(([k,v])=>k+': '+v).join('\n');c.append(pre)})};
+</script>
+</body>
+</html>
